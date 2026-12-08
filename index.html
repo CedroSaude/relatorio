@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<title>Relat&oacute;rio Amil - Cedro</title>
+<title>Relat&oacute;rio Cedro</title>
+<meta name="apple-mobile-web-app-title" content="Relatório Cedro">
 <link rel="icon" href="/cedro.ico">
-<link rel="manifest" href="/manifest.webmanifest">
 <script>
-  // iPhone: o atalho da Tela de Inicio guarda o ENDERECO DA PAGINA (com o codigo da pessoa). O iPhone guarda o app
-  // separado do Safari, entao sem isto o atalho abriria sem o codigo. Por isso o iPhone nao usa o manifesto.
-  if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) { var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.remove(); }
+  // iPhone: o atalho da Tela de Inicio tem de guardar o ENDERECO DA PAGINA (com o codigo da pessoa): o app do iPhone nao
+  // ve o que o Safari guardou. Se o iPhone enxergar o manifesto, usa o endereco geral dele e abre SEM codigo (Daniel
+  // 08/12: "pegou outro link, nao o meu"). Por isso o manifesto so entra fora do iPhone, e nunca escrito direto no HTML.
+  if (!/iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent) || !('ontouchend' in document)) {
+    var mf = document.createElement('link'); mf.rel = 'manifest'; mf.href = '/manifest.webmanifest'; document.head.appendChild(mf);
+  }
 </script>
 <link rel="apple-touch-icon" href="/cedro_app_192.png">
 <meta name="theme-color" content="#5b47d6">
@@ -43,16 +46,20 @@
   (function () {
     var cam = decodeURIComponent(location.pathname.replace(/^\/+/, '').split('/')[0] || '');
     if (/^(index|404)\.html$/i.test(cam)) cam = '';
-    var cod = (cam || decodeURIComponent((location.hash || '').slice(1))).replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+    var q = (location.search.match(/[?&]c=([^&]+)/) || [])[1] || '';
+    var cod = (cam || decodeURIComponent(q) || decodeURIComponent((location.hash || '').slice(1))).replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
     var app = /[?&]app=1/.test(location.search) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
     try { if (cod) localStorage.setItem('cedro_relatorio_cod', cod); else if (app) cod = localStorage.getItem('cedro_relatorio_cod') || ''; } catch (e) {}
+    // 08/12: o link /<codigo> chega pela pagina 404 do GitHub; o Chrome do celular nao instala pagina 404. Volta para a
+    // pagina principal (200) com o codigo no endereco (?c=), que o atalho do iPhone tambem guarda.
+    if (cam && cod) { location.replace('/?c=' + encodeURIComponent(cod)); return; }
     if (!cod) {
-      document.body.innerHTML = '<div class="aviso"><b>Relat&oacute;rio Amil - Cedro</b>Use o seu link pessoal (o que o Daniel entregou para voc&ecirc;).</div>';
+      document.body.innerHTML = '<div class="aviso"><b>Relat&oacute;rio Cedro</b>Use o seu link pessoal (o que o Daniel entregou para voc&ecirc;).</div>';
       return;
     }
     var f = document.createElement('iframe');
     f.src = SITE + '?k=' + encodeURIComponent(cod) + '&m=1';
-    f.title = 'Relatório Amil - Cedro';
+    f.title = 'Relatório Cedro';
     f.setAttribute('allow', 'clipboard-write');
     document.body.appendChild(f);
   })();
@@ -75,6 +82,17 @@
     d.querySelector('.x').onclick = function () { d.remove(); try { localStorage.setItem('cedro_relatorio_sem_botao', '1'); } catch (x) {} };
     document.body.appendChild(d);
   });
+  // 08/12 (Daniel: no celular nao apareceu): o Chrome do Android so avisa depois de uso NA PAGINA, e aqui tudo e tocado
+  // dentro do quadro do Google. Se o aviso nao vier em 6 s, mostra como fazer pelo menu do navegador.
+  setTimeout(function () {
+    var android = /Android/i.test(navigator.userAgent), app = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+    try { if (!android || app || pedidoInstalar || localStorage.getItem('cedro_relatorio_sem_botao')) return; } catch (x) { return; }
+    if (document.querySelector('.aviso') || document.getElementById('instalar')) return;
+    var d = document.createElement('div'); d.className = 'instalar'; d.id = 'instalar';
+    d.innerHTML = '<img src="/cedro_app_192.png" alt=""><span>Para ter o atalho: toque nos <b>3 pontinhos</b> do navegador e depois em <b>Adicionar &agrave; tela inicial</b> (ou <b>Instalar app</b>).</span><button class="x" type="button" title="Fechar">&times;</button>';
+    d.querySelector('.x').onclick = function () { d.remove(); try { localStorage.setItem('cedro_relatorio_sem_botao', '1'); } catch (x) {} };
+    document.body.appendChild(d);
+  }, 6000);
   window.addEventListener('appinstalled', function () { var d = document.getElementById('instalar'); if (d) d.remove(); });
   // iPhone/iPad (Safari) nao avisa que da para instalar: mostra como fazer (Compartilhar > Adicionar a Tela de Inicio).
   (function () {

@@ -1,7 +1,7 @@
 {
-  "name": "Relatorio Amil - Cedro",
-  "short_name": "Relatorio Amil",
-  "description": "Relatorio mensal Amil da Cedro Saude",
+  "name": "Relatorio Cedro",
+  "short_name": "Relatorio Cedro",
+  "description": "Relatorios de faturamento da Cedro Saude",
   "start_url": "/?app=1",
   "scope": "/",
   "display": "standalone",
