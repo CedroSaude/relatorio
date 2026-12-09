@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Relat&oacute;rio Cedro</title>
+<meta name="apple-mobile-web-app-title" content="Relatório Cedro">
+<link rel="icon" href="/cedro.ico">
+<script>
+  // iPhone: o atalho da Tela de Inicio tem de guardar o ENDERECO DA PAGINA (com o codigo da pessoa): o app do iPhone nao
+  // ve o que o Safari guardou. Se o iPhone enxergar o manifesto, usa o endereco geral dele e abre SEM codigo (Daniel
+  // 08/12: "pegou outro link, nao o meu"). Por isso o manifesto so entra fora do iPhone, e nunca escrito direto no HTML.
+  if (!/iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent) || !('ontouchend' in document)) {
+    var mf = document.createElement('link'); mf.rel = 'manifest'; mf.href = '/manifest.webmanifest'; document.head.appendChild(mf);
+  }
+</script>
+<link rel="apple-touch-icon" href="/cedro_app_192.png">
+<meta name="theme-color" content="#5b47d6">
+<style>
+  html, body { margin: 0; height: 100%; background: linear-gradient(135deg, #c9b8ff 0%, #a8d8f0 50%, #f6c7e3 100%) fixed;
+               font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .aviso { max-width: 420px; margin: 18vh auto 0; padding: 24px; background: rgba(255,255,255,.8); border-radius: 18px; color: #26215C;
+           box-shadow: 0 8px 30px rgba(60,40,140,.12); text-align: center; line-height: 1.5; }
+  .aviso b { display: block; font-size: 18px; margin-bottom: 8px; }
+  .instalar { position: fixed; right: 16px; bottom: 16px; left: auto; max-width: calc(100% - 32px); z-index: 5; display: flex; align-items: center; gap: 10px;
+              background: rgba(255,255,255,.9); border: 1px solid #d9d4ef; border-radius: 14px; padding: 10px 12px 10px 14px; backdrop-filter: blur(10px);
+              box-shadow: 0 6px 22px rgba(42,35,80,.18); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #2a2350; }
+  .instalar img { width: 32px; height: 32px; }
+  .instalar .bt { border: 0; border-radius: 9px; background: #6a4fd8; color: #fff; font: inherit; font-weight: 600; padding: 8px 14px; cursor: pointer; }
+  .instalar .bt:hover { filter: brightness(1.08); }
+  .instalar .x { border: 0; background: none; color: #8a85a3; font-size: 18px; cursor: pointer; padding: 0 2px; }
+</style>
+</head>
+<body>
+<!--
+  Link curto do SITE DO RELATORIO MENSAL AMIL (Daniel 08/12/2026: "voce mandou o link grande sem mascarar"; copia da
+  mascara do site da Amil). Link pessoal: https://relatorio.cedrosaude.com/<codigo da pessoa> (Daniel e Andre: o MESMO
+  codigo curto do site do Bradesco; Aline: codigo proprio deste site). Sem codigo: aviso (nunca abre o site sem chave).
+  Trocar a implantacao do Google = trocar SO a linha SITE abaixo (tests/test_relatorio_amil_site.py confere com o config).
+-->
+<script>
+  var SITE = 'https://script.google.com/macros/s/AKfycbz67XwQ8Bp6xPvu3UlusiqVQpsZ6mDFOVZqGgPl80yDz23VQpzTH7axCGAckAYuudna/exec';
+  (function () {
+    var cam = decodeURIComponent(location.pathname.replace(/^\/+/, '').split('/')[0] || '');
+    if (/^(index|404|teste)\.html$/i.test(cam)) cam = '';   // PAGINA DE TESTE (09/12): so para provar no celular
+    var q = (location.search.match(/[?&]c=([^&]+)/) || [])[1] || '';
+    var cod = (cam || decodeURIComponent(q) || decodeURIComponent((location.hash || '').slice(1))).replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);
+    var app = /[?&]app=1/.test(location.search) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    try { if (cod) localStorage.setItem('cedro_relatorio_cod', cod); else if (app) cod = localStorage.getItem('cedro_relatorio_cod') || ''; } catch (e) {}
+    // 08/12: o link /<codigo> chega pela pagina 404 do GitHub; o Chrome do celular nao instala pagina 404. Volta para a
+    // pagina principal (200) com o codigo no endereco (?c=), que o atalho do iPhone tambem guarda.
+    if (cam && cod) { location.replace('/?c=' + encodeURIComponent(cod)); return; }
+    if (!cod) {
+      document.body.innerHTML = '<div class="aviso"><b>Relat&oacute;rio Cedro</b>Use o seu link pessoal (o que o Daniel entregou para voc&ecirc;).</div>';
+      return;
+    }
+    // 09/12 (Daniel: no celular da Aline abriu "Google Drive - Nao foi possivel abrir o arquivo"): com mais de uma conta
+    // Google no navegador o quadro do Google falha. A tela avisa quando abre ('cedro-relatorio-abriu'); sem aviso em 15 s,
+    // o quadro e refeito SEM conta nenhuma (credentialless) e o navegador lembra disso. Custo: nesse modo o PIN e pedido
+    // de novo a cada recarga. Navegador sem esse recurso (iPhone): mostra como abrir em aba anonima.
+    var f = null, abriu = false, CHAVE_SEM_CONTA = 'cedro_relatorio_sem_conta';
+    var podeSemConta = 'credentialless' in HTMLIFrameElement.prototype, semConta = false;
+    try { semConta = podeSemConta && localStorage.getItem(CHAVE_SEM_CONTA) === '1'; } catch (e) {}
+    function quadro(sem) {
+      if (f) f.remove();
+      f = document.createElement('iframe');
+      if (sem) f.credentialless = true;
+      f.src = SITE + '?k=' + encodeURIComponent(cod) + '&m=1';
+      f.title = 'Relatório Cedro';
+      f.setAttribute('allow', 'clipboard-write');
+      document.body.insertBefore(f, document.body.firstChild);
+    }
+    window.addEventListener('message', function (e) {
+      if (e.data === 'cedro-relatorio-abriu' && /\.googleusercontent\.com$/.test(e.origin)) abriu = true;
+    });
+    quadro(semConta);
+    if (!semConta) setTimeout(function () {
+      if (abriu) return;
+      if (podeSemConta) { try { localStorage.setItem(CHAVE_SEM_CONTA, '1'); } catch (e) {} quadro(true); return; }
+      var d = document.createElement('div'); d.className = 'instalar'; d.id = 'naoabriu';
+      d.innerHTML = '<span>N&atilde;o abriu? Abra este link em uma <b>aba an&ocirc;nima</b> do navegador.</span><button class="x" type="button" title="Fechar">&times;</button>';
+      d.querySelector('.x').onclick = function () { d.remove(); };
+      document.body.appendChild(d);
+    }, 15000);
+  })();
+  // Daniel 08/12: botao "Instalar na area de trabalho" igual ao site do Bradesco (copia da mascara da conferencia).
+  // O Chrome/Edge avisam quando da para instalar; instalado ou fechado no x, nao aparece mais neste computador.
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js').catch(function () {}); }
+  var pedidoInstalar = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); pedidoInstalar = e;
+    try { if (localStorage.getItem('cedro_relatorio_sem_botao')) return; } catch (x) {}
+    if (document.querySelector('.aviso') || document.getElementById('instalar')) return;
+    var d = document.createElement('div'); d.className = 'instalar'; d.id = 'instalar';
+    var cel = window.matchMedia && matchMedia('(max-width: 700px)').matches;   // celular Android: "Instalar como app"
+    d.innerHTML = '<img src="/cedro_app_192.png" alt=""><span>Atalho com a logo da Cedro</span>' +
+      '<button class="bt" type="button">' + (cel ? 'Instalar como app' : 'Instalar na &aacute;rea de trabalho') + '</button><button class="x" type="button" title="Fechar">&times;</button>';
+    d.querySelector('.bt').onclick = function () {
+      pedidoInstalar.prompt();
+      pedidoInstalar.userChoice.then(function (r) { if (r.outcome === 'accepted') d.remove(); });
+    };
+    d.querySelector('.x').onclick = function () { d.remove(); try { localStorage.setItem('cedro_relatorio_sem_botao', '1'); } catch (x) {} };
+    document.body.appendChild(d);
+  });
+  // 08/12 (Daniel: no celular nao apareceu): o Chrome do Android so avisa depois de uso NA PAGINA, e aqui tudo e tocado
+  // dentro do quadro do Google. Se o aviso nao vier em 6 s, mostra como fazer pelo menu do navegador.
+  setTimeout(function () {
+    var android = /Android/i.test(navigator.userAgent), app = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+    try { if (!android || app || pedidoInstalar || localStorage.getItem('cedro_relatorio_sem_botao')) return; } catch (x) { return; }
+    if (document.querySelector('.aviso') || document.getElementById('instalar')) return;
+    var d = document.createElement('div'); d.className = 'instalar'; d.id = 'instalar';
+    d.innerHTML = '<img src="/cedro_app_192.png" alt=""><span>Para ter o atalho: toque nos <b>3 pontinhos</b> do navegador e depois em <b>Adicionar &agrave; tela inicial</b> (ou <b>Instalar app</b>).</span><button class="x" type="button" title="Fechar">&times;</button>';
+    d.querySelector('.x').onclick = function () { d.remove(); try { localStorage.setItem('cedro_relatorio_sem_botao', '1'); } catch (x) {} };
+    document.body.appendChild(d);
+  }, 6000);
+  window.addEventListener('appinstalled', function () { var d = document.getElementById('instalar'); if (d) d.remove(); });
+  // iPhone/iPad (Safari) nao avisa que da para instalar: mostra como fazer (Compartilhar > Adicionar a Tela de Inicio).
+  (function () {
+    var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), app = window.navigator.standalone === true;
+    try { if (!ios || app || localStorage.getItem('cedro_relatorio_sem_botao') || document.querySelector('.aviso')) return; } catch (x) { return; }
+    var d = document.createElement('div'); d.className = 'instalar'; d.id = 'instalar';
+    d.innerHTML = '<img src="/cedro_app_192.png" alt=""><span>Para ter o atalho: toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar &agrave; Tela de In&iacute;cio</b>.</span><button class="x" type="button" title="Fechar">&times;</button>';
+    d.querySelector('.x').onclick = function () { d.remove(); try { localStorage.setItem('cedro_relatorio_sem_botao', '1'); } catch (x) {} };
+    setTimeout(function () { if (!document.getElementById('instalar')) document.body.appendChild(d); }, 1500);
+  })();
+  window.addEventListener('hashchange', function () { location.reload(); });
+</script>
+</body>
+</html>
